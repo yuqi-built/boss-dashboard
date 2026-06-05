@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boss Dashboard</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --card: #ffffff;
+    --border: #e9ecef;
+    --text: #212529;
+    --text-muted: #6c757d;
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --success: #16a34a;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1);
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  
+  /* HEADER */
+  .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .header-title { display: flex; align-items: center; gap: 10px; }
+  .header-title h1 { font-size: 18px; font-weight: 700; }
+  .header-title p { font-size: 12px; color: var(--text-muted); }
+  .refresh-btn { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 14px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .refresh-btn:hover { background: var(--bg); }
+
+  /* TABS */
+  .tabs { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; gap: 4px; }
+  .tab { padding: 12px 16px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-muted); border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* CONTENT */
+  .content { padding: 20px; max-width: 1400px; margin: 0 auto; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* KPI CARDS */
+  .kpi-row { display: grid; gap: 16px; margin-bottom: 20px; }
+  .kpi-row.cols-2 { grid-template-columns: 1fr 1fr; }
+  .kpi-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow); }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 700; }
+  .kpi-value.danger { color: var(--danger); }
+  .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* FILTERS */
+  .filter-bar { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .filter-bar input, .filter-bar select { border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; background: var(--bg); color: var(--text); }
+  .filter-bar input:focus, .filter-bar select:focus { outline: none; border-color: var(--primary); }
+  .filter-search { flex: 1; min-width: 200px; }
+  .btn { border: 1px solid var(--border); border-radius: 6px; padding: 7px 14px; cursor: pointer; font-size: 13px; font-weight: 500; background: var(--card); }
+  .btn:hover { background: var(--bg); }
+  .btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .btn.danger { background: var(--danger); color: white; border-color: var(--danger); }
+  .btn-group { display: flex; }
+  .btn-group .btn { border-radius: 0; border-right: none; }
+  .btn-group .btn:first-child { border-radius: 6px 0 0 6px; }
+  .btn-group .btn:last-child { border-radius: 0 6px 6px 0; border-right: 1px solid var(--border); }
+
+  /* TABLE */
+  .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .table-wrap table { width: 100%; border-collapse: collapse; }
+  .table-wrap th { background: var(--bg); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+  .table-wrap th:hover { color: var(--text); }
+  .table-wrap td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .table-wrap tr:last-child td { border-bottom: none; }
+  .table-wrap tr:hover td { background: var(--primary-light); }
+  .table-wrap tr.low-stock td { background: #fff7ed; }
+  .table-wrap tr.overdue td { background: var(--danger-light); }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge.low { background: #fed7aa; color: #9a3412; }
+  .badge.overdue { background: #fecaca; color: #991b1b; }
+
+  /* HEATMAP */
+  .heatmap-table { font-size: 12px; }
+  .heatmap-table th { font-size: 10px; }
+  .heatmap-table td { text-align: right; min-width: 55px; }
+  .heat-0 { color: var(--text-muted); }
+  .heat-1 { background: #dbeafe; }
+  .heat-2 { background: #93c5fd; }
+  .heat-3 { background: #3b82f6; color: white; }
+  .heat-4 { background: #1d4ed8; color: white; font-weight: 600; }
+
+  /* LOADING */
+  .loading { text-align: center; padding: 40px; color: var(--text-muted); }
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .kpi-row.cols-3 { grid-template-columns: 1fr 1fr; }
+    .content { padding: 12px; }
+    .header { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">
+    <div>
+      <h1>📊 Boss Dashboard</h1>
+      <p>Real-Time Warehouse Stock Tally</p>
+    </div>
+  </div>
+  <button class="refresh-btn" onclick="refreshAll()">↻ Refresh</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('stock')">🧱 Stock Inventory</div>
+  <div class="tab" onclick="switchTab('sales')">📈 Yearly Sales Analysis</div>
+  <div class="tab" onclick="switchTab('po')">🚚 Outstanding PO</div>
+</div>
+
+<div class="content">
+
+  <!-- STOCK TAB -->
+  <div id="tab-stock" class="tab-content active">
+    <div class="kpi-row cols-2" id="stock-kpis">
+      <div class="kpi-card"><div class="kpi-label">Total Items</div><div class="kpi-value" id="stock-total">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">⚠️ Low / Reorder</div><div class="kpi-value danger" id="stock-low">—</div></div>
+    </div>
+    <div class="filter-bar">
+      <input class="filter-search" type="text" id="stock-search" placeholder="🔍 Search item code, description or group..." oninput="renderStock()">
+      <button class="btn" onclick="exportCSV('stock')">Export CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th onclick="sortTable('stock','itemCode')">ITEM CODE</th>
+          <th onclick="sortTable('stock','description')">DESCRIPTION</th>
+          <th onclick="sortTable('stock','group')">GROUP</th>
+          <th onclick="sortTable('stock','currentStock')">CURRENT STOCK</th>
+          <th onclick="sortTable('stock','reorderLevel')">REORDER LEVEL</th>
+          <th onclick="sortTable('stock','reorderQty')">REORDER QTY</th>
+        </tr></thead>
+        <tbody id="stock-tbody"><tr><td colspan="6" class="loading"><span class="spinner"></span>Loading...</td></tr></tbody>
+      </table>
+    </div>
+    <div id="stock-sync-info" style="margin-top:8px;font-size:12px;color:var(--text-muted);"></div>
+  </div>
+
+  <!-- SALES TAB -->
+  <div id="tab-sales" class="tab-content">
+    <div class="filter-bar">
+      <input class="filter-search" type="text" id="sales-search" placeholder="🔍 Search item code or description..." oninput="renderSales()">
+      <div class="btn-group">
+        <button class="btn active" id="btn-qty" onclick="setSalesMode('qty')">Qty</button>
+        <button class="btn" id="btn-amt" onclick="setSalesMode('amt')">Amount (RM)</button>
+      </div>
+      <button class="btn" onclick="exportCSV('sales')">Export CSV</button>
+    </div>
+    <div class="table-wrap" style="overflow-x:auto;">
+      <table class="heatmap-table">
+        <thead id="sales-thead"></thead>
+        <tbody id="sales-tbody"><tr><td colspan="15" class="loading"><span class="spinner"></span>Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PO TAB -->
+  <div id="tab-po" class="tab-content">
+    <div class="kpi-row cols-3" id="po-kpis">
+      <div class="kpi-card"><div class="kpi-label">PO Lines</div><div class="kpi-value" id="po-total">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total O/S Qty</div><div class="kpi-value" id="po-osqty">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">⚠️ Overdue</div><div class="kpi-value danger" id="po-overdue">—</div></div>
+    </div>
+    <div class="filter-bar">
+      <input type="date" id="po-date-from" onchange="renderPO()">
+      <span style="color:var(--text-muted);font-size:12px;">to</span>
+      <input type="date" id="po-date-to" onchange="renderPO()">
+      <button class="btn" id="btn-overdue" onclick="toggleOverdue()">⚠️ Overdue Only</button>
+    </div>
+    <div class="filter-bar">
+      <select id="po-supplier" onchange="renderPO()" style="min-width:180px;">
+        <option value="">All Suppliers</option>
+      </select>
+      <input type="text" id="po-itemcode" placeholder="Item Code..." oninput="renderPO()" style="width:140px;">
+      <input class="filter-search" type="text" id="po-search" placeholder="🔍 Search doc no or description..." oninput="renderPO()">
+      <button class="btn" onclick="exportCSV('po')">Export CSV</button>
+    </div>
+    <div class="table-wrap" style="overflow-x:auto;">
+      <table>
+        <thead><tr>
+          <th onclick="sortTable('po','docNo')">DOC NO</th>
+          <th onclick="sortTable('po','docDate')">DATE</th>
+          <th onclick="sortTable('po','deliveryDate')">DELIVERY DATE</th>
+          <th onclick="sortTable('po','supplier')">SUPPLIER</th>
+          <th onclick="sortTable('po','itemCode')">ITEM CODE</th>
+          <th onclick="sortTable('po','osQty')">O/S QTY</th>
+          <th onclick="sortTable('po','origQty')">ORIG QTY</th>
+          <th onclick="sortTable('po','transferQty')">TRANSFER QTY</th>
+        </tr></thead>
+        <tbody id="po-tbody"><tr><td colspan="8" class="loading"><span class="spinner"></span>Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let stockData = [], salesData = [], poData = [];
+let salesMode = 'qty';
+let overdueOnly = false;
+let sortState = { stock: {}, sales: {}, po: {} };
+
+// ── DATA LOADING ──────────────────────────────────────────────
+async function loadStock() {
+  const res = await fetch('/api/stock');
+  const data = await res.json();
+  stockData = data.items || [];
+  document.getElementById('stock-sync-info').textContent = 'Last synced: ' + (data.lastSync || '—');
+  renderStock();
+}
+
+async function loadSales() {
+  const res = await fetch('/api/sales');
+  salesData = await res.json();
+  renderSales();
+}
+
+async function loadPO() {
+  const res = await fetch('/api/po');
+  poData = await res.json();
+  const suppRes = await fetch('/api/po/suppliers');
+  const suppliers = await suppRes.json();
+  const sel = document.getElementById('po-supplier');
+  sel.innerHTML = '<option value="">All Suppliers</option>';
+  suppliers.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+  
+  // Default date from
+  document.getElementById('po-date-from').value = '2024-01-01';
+  renderPO();
+}
+
+function refreshAll() { loadStock(); loadSales(); loadPO(); }
+
+// ── TABS ──────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['stock','sales','po'][i] === tab));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+// ── STOCK RENDER ──────────────────────────────────────────────
+function renderStock() {
+  const q = document.getElementById('stock-search').value.toLowerCase();
+  let items = stockData.filter(i =>
+    (i.itemCode||'').toLowerCase().includes(q) ||
+    (i.description||'').toLowerCase().includes(q) ||
+    (i.group||'').toLowerCase().includes(q)
+  );
+  
+  const { field, asc } = sortState.stock;
+  if (field) items.sort((a,b) => {
+    const v = typeof a[field] === 'number' ? a[field] - b[field] : (a[field]||'').localeCompare(b[field]||'');
+    return asc ? v : -v;
+  });
+  
+  const lowCount = stockData.filter(i => i.currentStock <= (i.reorderLevel || 5)).length;
+  document.getElementById('stock-total').textContent = stockData.length.toLocaleString();
+  document.getElementById('stock-low').textContent = lowCount.toLocaleString();
+  
+  const tbody = document.getElementById('stock-tbody');
+  if (!items.length) { tbody.innerHTML = '<tr><td colspan="6" class="loading">No items found</td></tr>'; return; }
+  
+  tbody.innerHTML = items.map(i => {
+    const low = i.currentStock <= (i.reorderLevel || 5);
+    return `<tr class="${low ? 'low-stock' : ''}">
+      <td><strong>${i.itemCode||''}</strong></td>
+      <td>${i.description||''}</td>
+      <td>${i.group||''}</td>
+      <td>${low ? `<span class="badge low">${fmt(i.currentStock)} LOW</span>` : fmt(i.currentStock)}</td>
+      <td>${fmt(i.reorderLevel)}</td>
+      <td>${fmt(i.reorderQty)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── SALES RENDER ──────────────────────────────────────────────
+function setSalesMode(mode) {
+  salesMode = mode;
+  document.getElementById('btn-qty').classList.toggle('active', mode === 'qty');
+  document.getElementById('btn-amt').classList.toggle('active', mode === 'amt');
+  renderSales();
+}
+
+function renderSales() {
+  const q = document.getElementById('sales-search').value.toLowerCase();
+  
+  // Get last 12 months
+  const now = new Date();
+  const months = [];
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ year: d.getFullYear(), month: d.getMonth() + 1, label: d.toLocaleDateString('en-MY', { month: 'short', year: '2-digit' }) });
+  }
+  
+  // Aggregate by item
+  const map = {};
+  salesData.forEach(r => {
+    const key = r.itemCode;
+    if (!map[key]) map[key] = { itemCode: r.itemCode, description: r.description || '', monthly: {}, total: 0 };
+    const mk = `${r.year}-${r.month}`;
+    if (!map[key].monthly[mk]) map[key].monthly[mk] = { qty: 0, amt: 0 };
+    map[key].monthly[mk].qty += r.salesQty || 0;
+    map[key].monthly[mk].amt += r.salesAmount || 0;
+    map[key].total += salesMode === 'qty' ? (r.salesQty || 0) : (r.salesAmount || 0);
+  });
+  
+  let items = Object.values(map).filter(i =>
+    (i.itemCode||'').toLowerCase().includes(q) ||
+    (i.description||'').toLowerCase().includes(q)
+  );
+  
+  // Recalculate totals based on mode
+  items.forEach(i => {
+    i.total = months.reduce((s, m) => {
+      const mk = `${m.year}-${m.month}`;
+      return s + (salesMode === 'qty' ? (i.monthly[mk]?.qty || 0) : (i.monthly[mk]?.amt || 0));
+    }, 0);
+  });
+  
+  items.sort((a, b) => b.total - a.total);
+  
+  // Get max for heatmap
+  const allVals = items.flatMap(i => months.map(m => {
+    const mk = `${m.year}-${m.month}`;
+    return salesMode === 'qty' ? (i.monthly[mk]?.qty || 0) : (i.monthly[mk]?.amt || 0);
+  })).filter(v => v > 0);
+  const maxVal = allVals.length ? Math.max(...allVals) : 1;
+  
+  const thead = document.getElementById('sales-thead');
+  thead.innerHTML = `<tr>
+    <th>ITEM</th>
+    <th>TOTAL ${salesMode === 'qty' ? 'QTY' : '(RM)'}</th>
+    ${months.map(m => `<th>${m.label.toUpperCase()}</th>`).join('')}
+  </tr>`;
+  
+  const tbody = document.getElementById('sales-tbody');
+  if (!items.length) { tbody.innerHTML = '<tr><td colspan="15" class="loading">No data</td></tr>'; return; }
+  
+  tbody.innerHTML = items.map(i => {
+    const cells = months.map(m => {
+      const mk = `${m.year}-${m.month}`;
+      const val = salesMode === 'qty' ? (i.monthly[mk]?.qty || 0) : (i.monthly[mk]?.amt || 0);
+      if (!val) return '<td class="heat-0">—</td>';
+      const heat = Math.ceil((val / maxVal) * 4);
+      return `<td class="heat-${heat}">${salesMode === 'qty' ? fmt(val) : 'RM ' + val.toFixed(0)}</td>`;
+    }).join('');
+    return `<tr>
+      <td><strong>${i.itemCode}</strong><br><small style="color:var(--text-muted)">${(i.description||'').substring(0,30)}</small></td>
+      <td><strong>${salesMode === 'qty' ? fmt(i.total) : 'RM ' + i.total.toFixed(0)}</strong></td>
+      ${cells}
+    </tr>`;
+  }).join('');
+}
+
+// ── PO RENDER ──────────────────────────────────────────────────
+function toggleOverdue() {
+  overdueOnly = !overdueOnly;
+  document.getElementById('btn-overdue').classList.toggle('active', overdueOnly);
+  renderPO();
+}
+
+function renderPO() {
+  const dateFrom = document.getElementById('po-date-from').value;
+  const dateTo = document.getElementById('po-date-to').value;
+  const supplier = document.getElementById('po-supplier').value;
+  const itemCode = document.getElementById('po-itemcode').value.toLowerCase();
+  const q = document.getElementById('po-search').value.toLowerCase();
+  const today = new Date().toISOString().split('T')[0];
+  
+  let items = poData.filter(i => {
+    if (dateFrom && i.docDate < dateFrom) return false;
+    if (dateTo && i.docDate > dateTo) return false;
+    if (supplier && i.supplier !== supplier) return false;
+    if (itemCode && !(i.itemCode||'').toLowerCase().includes(itemCode)) return false;
+    if (q && !(i.docNo||'').toLowerCase().includes(q)) return false;
+    if (overdueOnly && !(i.deliveryDate && i.deliveryDate < today)) return false;
+    return true;
+  });
+  
+  const { field, asc } = sortState.po;
+  if (field) items.sort((a,b) => {
+    const v = typeof a[field] === 'number' ? a[field] - b[field] : (a[field]||'').localeCompare(b[field]||'');
+    return asc ? v : -v;
+  });
+  
+  const overdue = items.filter(i => i.deliveryDate && i.deliveryDate < today).length;
+  const totalOS = items.reduce((s, i) => s + (i.osQty || 0), 0);
+  
+  document.getElementById('po-total').textContent = items.length.toLocaleString();
+  document.getElementById('po-osqty').textContent = totalOS.toLocaleString();
+  document.getElementById('po-overdue').textContent = overdue.toLocaleString();
+  
+  const tbody = document.getElementById('po-tbody');
+  if (!items.length) { tbody.innerHTML = '<tr><td colspan="8" class="loading">No records found</td></tr>'; return; }
+  
+  tbody.innerHTML = items.map(i => {
+    const isOverdue = i.deliveryDate && i.deliveryDate < today;
+    return `<tr class="${isOverdue ? 'overdue' : ''}">
+      <td><strong>${i.docNo||''}</strong></td>
+      <td>${fmtDate(i.docDate)}</td>
+      <td>${isOverdue ? `<span class="badge overdue">⚠️ ${fmtDate(i.deliveryDate)}</span>` : fmtDate(i.deliveryDate)}</td>
+      <td>${i.supplier||''}</td>
+      <td><strong>${i.itemCode||''}</strong></td>
+      <td>${fmt(i.osQty)}</td>
+      <td>${fmt(i.origQty)}</td>
+      <td>${fmt(i.transferQty)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── SORT ──────────────────────────────────────────────────────
+function sortTable(tab, field) {
+  const prev = sortState[tab];
+  sortState[tab] = { field, asc: prev.field === field ? !prev.asc : true };
+  if (tab === 'stock') renderStock();
+  else if (tab === 'sales') renderSales();
+  else renderPO();
+}
+
+// ── EXPORT CSV ────────────────────────────────────────────────
+function exportCSV(tab) {
+  let rows = [], headers = [];
+  if (tab === 'stock') {
+    headers = ['Item Code','Description','Group','Current Stock','Reorder Level','Reorder Qty'];
+    rows = stockData.map(i => [i.itemCode, i.description, i.group, i.currentStock, i.reorderLevel, i.reorderQty]);
+  } else if (tab === 'po') {
+    headers = ['Doc No','Date','Delivery Date','Supplier','Item Code','O/S Qty','Orig Qty','Transfer Qty'];
+    rows = poData.map(i => [i.docNo, i.docDate, i.deliveryDate, i.supplier, i.itemCode, i.osQty, i.origQty, i.transferQty]);
+  }
+  const csv = [headers, ...rows].map(r => r.map(v => `"${v||''}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `${tab}_export_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
+// ── UTILS ──────────────────────────────────────────────────────
+function fmt(n) { return n == null ? '—' : Number(n).toLocaleString(); }
+function fmtDate(d) {
+  if (!d) return '—';
+  const parts = d.split('-');
+  if (parts.length !== 3) return d;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+loadStock();
+loadSales();
+loadPO();
+</script>
+</body>
+</html>
